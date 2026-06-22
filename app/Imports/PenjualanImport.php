@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Models\DetailPenjualan;
+use App\Models\Mutasi;
 use App\Models\Obat;
 use App\Models\Penjualan;
 use Illuminate\Support\Collection;
@@ -56,8 +57,11 @@ class PenjualanImport implements ToCollection, WithHeadingRow
 
                 $firstItem = $items->first();
                 $rawDate = $firstItem['transaction_date'] ?? $firstItem['transactiondate'] ?? $firstItem['tanggal'] ?? $firstItem['tanggal_transaksi'] ?? null;
-                
-                $tanggalTransaksi = now()->format('Y-m-d H:i:s');
+                //Perubahan
+                if (!$rawDate) {
+                    throw new \Exception("Gagal Import! Kolom tanggal transaksi tidak ditemukan atau kosong pada Invoice {$noInvoice}.");
+                }
+                // $tanggalTransaksi = now()->format('Y-m-d H:i:s');
 
                 if ($rawDate) {
                     if (is_numeric($rawDate)) {
@@ -147,6 +151,20 @@ class PenjualanImport implements ToCollection, WithHeadingRow
                         'harga_jual'   => $hargaJual,
                         'jumlah'       => $jumlah,
                         'subtotal'     => $subtotalItem,
+                    ]);
+                    //Perubahan
+                    $stokSebelum = $obat->stok;
+                    $stokSesudah = $stokSebelum - $jumlah;
+                    Mutasi::create([
+                        'obat_id'      => $obat->id,
+                        'user_id'      => Auth::id(),
+                        'jumlah'       => $jumlah,
+                        'jenis'        => 'keluar',
+                        'stok_sebelum' => $stokSebelum,
+                        'stok_sesudah' => $stokSesudah,
+                        'catatan'      => 'Import Penjualan: ' . $noInvoice,
+                        'created_at'   => $tanggalTransaksi,
+                        'updated_at'   => $tanggalTransaksi,
                     ]);
 
                     $obat->decrement('stok', $jumlah);

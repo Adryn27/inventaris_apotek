@@ -58,7 +58,13 @@
 
     <!-- DataTables Bootstrap 5 Styling -->
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
-
+    <style>
+      .dropdown-menu-notifications {
+        max-height: 400px;
+        overflow-y: auto;  
+        scrollbar-width: thin; 
+      }
+    </style>
     <script>
 
       document.addEventListener('DOMContentLoaded', function(){
@@ -114,30 +120,46 @@
             <!--begin::Notifications Dropdown Menu-->
             <li class="nav-item dropdown">
               <a class="nav-link" data-bs-toggle="dropdown" href="#">
-                <i class="bi bi-bell-fill"></i>
-                <span class="navbar-badge badge text-bg-warning">15</span>
+                  <i class="bi bi-bell-fill"></i>
+                  {{-- Badge hanya muncul jika totalNotif > 0 --}}
+                  @if($totalNotif > 0)
+                      <span class="navbar-badge badge text-bg-warning">{{ $totalNotif }}</span>
+                  @endif
               </a>
-              <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                <span class="dropdown-item dropdown-header">15 Notifications</span>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                  <i class="bi bi-envelope me-2"></i> 4 new messages
-                  <span class="float-end text-secondary fs-7">3 mins</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                  <i class="bi bi-people-fill me-2"></i> 8 friend requests
-                  <span class="float-end text-secondary fs-7">12 hours</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item">
-                  <i class="bi bi-file-earmark-fill me-2"></i> 3 new reports
-                  <span class="float-end text-secondary fs-7">2 days</span>
-                </a>
-                <div class="dropdown-divider"></div>
-                <a href="#" class="dropdown-item dropdown-footer"> See All Notifications </a>
+              <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end dropdown-menu-notifications">
+                  <span class="dropdown-item dropdown-header">{{ $totalNotif }} Notifikasi</span>
+          
+                  @forelse($stokKritis as $obat)
+                      <div class="dropdown-divider"></div>
+                      <a href="#" class="dropdown-item text-danger text-wrap">
+                          <i class="bi bi-exclamation-triangle me-2"></i>
+                          <strong>{{ $obat->nama_obat }}</strong><br>
+                          <small>Stok kritis: sisa {{ $obat->stok }} (di bawah 50% dari maks {{ $obat->stok_maksimal }})</small>
+                      </a>
+                  @empty
+                      {{-- Tidak ada stok kritis --}}
+                  @endforelse
+          
+                  @forelse($prioritasTinggi as $obat)
+                      <div class="dropdown-divider"></div>
+                      <a href="#" class="dropdown-item text-primary text-wrap">
+                          <i class="bi bi-award me-2"></i>
+                          <strong>{{ $obat->nama_obat }}</strong><br>
+                          <small>Prioritas Restock: Nilai SAW tinggi berdasarkan performa Volume, Frekuensi, Rasio Stok & Intensitas.</small>
+                      </a>
+                  @empty
+                      {{-- Tidak ada prioritas tinggi --}}
+                  @endforelse
+          
+                  {{-- Jika tidak ada notifikasi sama sekali --}}
+                  @if($totalNotif == 0)
+                      <div class="dropdown-divider"></div>
+                      <span class="dropdown-item text-muted text-center">
+                          <i class="bi bi-check-circle me-1"></i> Tidak ada notifikasi baru
+                      </span>
+                  @endif
               </div>
-            </li>
+          </li>
             <!--end::Notifications Dropdown Menu-->
 
             <!--begin::Fullscreen Toggle-->
@@ -322,6 +344,14 @@
               </li>
               <li class="nav-header">STOCK MANAGEMENT</li>
               <li class="nav-item">
+                <a href="{{ route('backend.stock.inven') }}" class="nav-link {{ Route::is('backend.stock.inven') ? 'active' : '' }}">
+                  <i class="nav-icon bi bi-journal-text"></i>
+                  <p>
+                    Inventory
+                  </p>
+                </a>
+              </li>
+              <li class="nav-item">
                 <a href="{{ route('backend.stock.index') }}" class="nav-link {{ Route::is('backend.stock.index') ? 'active' : '' }}">
                   <i class="nav-icon bi-boxes"></i>
                   <p>
@@ -344,14 +374,6 @@
                   <i class="nav-icon bi bi-graph-up-arrow"></i>
                   <p>
                     Sales
-                  </p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="#" class="nav-link">
-                  <i class="nav-icon bi bi-journal-text"></i>
-                  <p>
-                    Inventory
                   </p>
                 </a>
               </li>

@@ -27,10 +27,9 @@ class DatabaseSeeder extends Seeder
             'password' => bcrypt('password'),
         ]);
         Kriteria::create([
-            'c1_volume' => 0.35,
-            'c2_frekuensi' => 0.25,
-            'c3_rasio' => 0.15,
-            'c4_revenue' => 0.25,
+            'c1_volume' => 0.40,
+            'c2_frekuensi' => 0.30,
+            'c3_rasio' => 0.30,
         ]);
     }
 }

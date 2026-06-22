@@ -29,17 +29,13 @@ Route::post('/set-password/{token}',[LoginController::class,'setPassword'])->nam
 
 //Dashboard
 Route::get('/dashboard',[BerandaController::class, 'berandaBackend'])->name('backend.beranda')->middleware('auth');
+Route::get('/dashboard/data',[BerandaController::class, 'getData'])->name('backend.data')->middleware('auth');
 
-//Analysis
-Route::resource('/analysis', SawController::class, ['as'=>'backend'])->middleware('auth');
-Route::post('/analysis/process', [SawController::class, 'proses'])->name('backend.analysis.process')->middleware('auth');
 
 //User
-Route::resource('/user',UserController::class, ['as'=>'backend'])->middleware('auth');
+Route::resource('/user',UserController::class, ['as'=>'backend'])->middleware(['auth', 'role:0,2']);
 Route::get('/profile', [UserController::class, 'profile'])->name('backend.profile')->middleware('auth');
-
-//Reset
-Route::post('/user/{id}/reset', [UserController::class, 'linkReset'])->name('backend.reset')->middleware('auth');
+Route::post('/user/{id}/reset', [UserController::class, 'linkReset'])->name('backend.reset')->middleware(['auth', 'role:0,2']);
 Route::get('/reset-password/{token}', [LoginController::class, 'formReset'])->name('password.reset');
 Route::post('/password-update', [LoginController::class, 'prosesReset'])->name('password.update');
 
@@ -58,6 +54,12 @@ Route::get('/history/export', [KasirController::class, 'export'])->name('backend
 
 //Management Stock
 Route::resource('/stock',MutasiController::class, ['as'=>'backend'])->middleware('auth');
+Route::get('/inventory', [MutasiController::class, 'inven'])->name('backend.stock.inven')->middleware('auth');
+Route::get('/inventory/pdf', [MutasiController::class, 'print'])->name('backend.stock.pdf');
+
+//Analytics
+Route::resource('/analysis', SawController::class, ['as'=>'backend'])->middleware('auth');
+Route::post('/analysis/process', [SawController::class, 'proses'])->name('backend.analysis.process')->middleware('auth');
 
 //Report
 Route::get('/report/sales', [KasirController::class, 'report'])->name('backend.cashier.report')->middleware('auth');

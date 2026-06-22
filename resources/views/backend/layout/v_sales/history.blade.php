@@ -129,7 +129,7 @@
 
                     <div class="text-muted mb-2 lh-sm p-2 rounded alert alert-warning border border-warning-subtle small">
                         <span class="fw-bold"><i class="bi bi-info-circle-fill"></i> Susunan Header Kolom:</span><br>
-                        <code>order_id | merchant_sku | quantity | selling_price | grand_total</code>
+                        <code>order_id | transaction_date | merchant_sku | quantity | selling_price | grand_total</code>
                     </div>
                 </div>
                 

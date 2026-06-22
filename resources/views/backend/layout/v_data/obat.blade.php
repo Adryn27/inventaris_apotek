@@ -385,4 +385,19 @@ $(document).ready(function() {
     });
 });
 </script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputStok = document.querySelector('input[name="stok"]');
+        const inputMax = document.querySelector('input[name="stok_maksimal"]');
+    
+        inputStok.addEventListener('input', function() {
+            let stok = parseInt(this.value) || 0;
+            let currentMax = parseInt(inputMax.value) || 100;
+    
+            if (stok > currentMax) {
+                inputMax.value = stok;
+            }
+        });
+    });
+</script>
 @endsection

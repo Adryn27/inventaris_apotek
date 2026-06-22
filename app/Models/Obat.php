@@ -20,7 +20,12 @@ class Obat extends Model
     }
 
     public function detailPenjualan()
-{
-    return $this->hasMany(DetailPenjualan::class, 'obat_id');
-}
+    {
+        return $this->hasMany(DetailPenjualan::class, 'obat_id');
+    }
+
+    public function mutasi()
+    {
+        return $this->hasMany(Mutasi::class, 'obat_id', 'id');
+    }
 }

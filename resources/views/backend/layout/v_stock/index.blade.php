@@ -1,6 +1,7 @@
 @extends('backend.layout.app')
 @section('content')
 
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <div class="app-content-header">
     <div class="container-fluid">
         <div class="row">
@@ -26,7 +27,7 @@
                         <form action="{{ route('backend.stock.index') }}" method="GET" class="d-flex align-items-center">
                             <select name="filter" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
                                 <option value="">-- Semua Periode --</option>
-                                <option value="1_hari" {{ request('filter') == '1_hari' ? 'selected' : '' }}>1 Hari Terakhir</option>
+                                <option value="1_hari" {{ request('filter') == '1_hari' ? 'selected' : '' }}>Hari Ini</option>
                                 <option value="1_minggu" {{ request('filter') == '1_minggu' ? 'selected' : '' }}>1 Minggu Terakhir</option>
                                 <option value="1_bulan" {{ request('filter') == '1_bulan' ? 'selected' : '' }}>1 Bulan Terakhir</option>
                                 <option value="3_bulan" {{ request('filter') == '3_bulan' ? 'selected' : '' }}>3 Bulan Terakhir</option>
@@ -54,7 +55,7 @@
                                 <th>Stok Akhir</th>
                                 <th>Catatan</th>
                                 <th>Operator</th>
-                                <th width="15%">Aksi</th>
+                                {{-- <th width="15%">Aksi</th> --}}
                             </tr>
                         </thead>
                         <tbody>
@@ -73,14 +74,14 @@
                                     <td>{{ $row->stok_sesudah }}</td>
                                     <td class="text-start">{{ $row->catatan }}</td>
                                     <td>{{ $row->user->nama ?? '-' }}</td>
-                                    <td>
+                                    {{-- <td>
                                         <form action="{{ route('backend.stock.destroy', $row->id) }}" method="POST" style="display: inline-block">
                                             @method('delete') @csrf
                                             <button type="submit" class="btn btn-danger btn-sm show_confirm" data-konf-delete="mutasi ini">
                                                 <i class="fas fa-trash"></i> Hapus
                                             </button>
                                         </form>
-                                    </td>
+                                    </td> --}}
                                 </tr>
                             @endforeach
                         </tbody>
@@ -104,7 +105,7 @@
                 <div class="modal-body">
                     <div class="form-group mb-3">
                         <label class="fw-bold">Pilih Obat <span class="text-danger">*</span></label>
-                        <select name="obat_id" class="form-select @error('obat_id') is-invalid @enderror" required>
+                        <select id="obatSelect" name="obat_id" class="form-select @error('obat_id') is-invalid @enderror" required>
                             <option value="">-- Pilih Obat --</option>
                             @foreach ($obat as $o)
                                 <option value="{{ $o->id }}">{{ $o->nama_obat }} (Stok: {{ $o->stok }})</option>
@@ -136,5 +137,14 @@
         </div>
     </div>
 </div>
-
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#obatSelect').select2({
+            placeholder: "-- Cari atau Pilih Obat --",
+            allowClear: true,
+            width: '100%' // Agar lebar select mengikuti lebar container
+        });
+    });
+</script>
 @endsection

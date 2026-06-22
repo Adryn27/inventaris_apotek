@@ -18,4 +18,9 @@ class Mutasi extends Model
     {
         return $this->belongsTo(user::class, 'user_id'); 
     }
+
+    public function penjualan()
+    {
+        return $this->belongsTo(Penjualan::class, 'penjualan_id'); // Sesuaikan foreign key
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\PenjualanExport;
 use App\Imports\PenjualanImport;
 use App\Models\DetailPenjualan;
+use App\Models\Mutasi;
 use App\Models\Obat;
 use App\Models\Penjualan;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -84,8 +85,23 @@ class KasirController extends Controller
                         'jumlah'      => $request->jumlah[$key],
                         'subtotal'    => $request->subtotal[$key],
                     ]);
+                    //Perubahan
+                    $stokSebelum = $obat->stok;
 
                     $obat->decrement('stok', $request->jumlah[$key]);
+
+                    //Perubahan
+                    $obat->refresh();
+                    $jumlah=$request->jumlah[$key];
+                    Mutasi::create([
+                        'obat_id'      => $med_id,
+                        'user_id'      => Auth::id(),
+                        'jumlah'       => $jumlah,
+                        'jenis'        => 'keluar',
+                        'stok_sebelum' => $stokSebelum,
+                        'stok_sesudah' => $obat->stok, // Stok yang sudah ter-update
+                        'catatan'      => 'Penjualan No: ' . $request->no_invoice,
+                    ]);
                 }
             });
 
@@ -250,6 +266,6 @@ class KasirController extends Controller
             'Pendapatan' => $totalPendapatan,
         ]);
 
-        return $pdf->stream('Laporan_Penjualan_' . date('Y-m-d') . '.pdf');
+        return $pdf->download('Laporan_Penjualan_' . date('Y-m-d') . '.pdf');
     }
 }

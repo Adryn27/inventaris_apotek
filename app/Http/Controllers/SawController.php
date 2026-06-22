@@ -18,18 +18,30 @@ class SawController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $obat = Obat::withSum('detailPenjualan as total_terjual', 'jumlah')
-                ->orderBy('nilai_saw', 'desc')
-                ->paginate(15);
-                
-        $bobot = Kriteria::first();
+        $days = $request->days ?? 30;
+        $this->sawService->calculateSAW($days);
+
+        $startDate = now()->subDays($days);
+
+        $index = Obat::with([
+            'detailPenjualan' => function ($q) use ($startDate) {
+                $q->whereHas('penjualan', function ($query) use ($startDate) {
+                    $query->where('created_at', '>=', $startDate);
+                });
+            }
+        ])
+        ->orderByDesc('nilai_saw')
+        ->get();
+        $kriteria = Kriteria::first();
 
         return view('backend.layout.v_analisis.index', [
-            'judul' => 'Analisis SAW',
-            'index' => $obat,
-            'saw'   => $bobot,
+            'judul' => 'Analytics',
+            'subjudul' => 'Monitoring Prioritas Restock Obat Fast Moving',
+            'index' => $index,
+            'saw' => $kriteria,
+            'days' => $days
         ]);
     }
 
@@ -74,23 +86,30 @@ class SawController extends Controller
             'c1_volume' => 'required|numeric|min:0|max:1',
             'c2_frekuensi' => 'required|numeric|min:0|max:1',
             'c3_rasio' => 'required|numeric|min:0|max:1',
-            'c4_revenue' => 'required|numeric|min:0|max:1',
         ]);
-
-        $totalBobot = $request->c1_volume + $request->c2_frekuensi + $request->c3_rasio + $request->c4_revenue;
-
-        if (number_format($totalBobot, 2) != 1.00) {
-            return redirect()->back()->with('error', "Gagal! Total akumulasi bobot kriteria harus bernilai tepat 1.00 (100%). Inputan Anda saat ini berjumlah: {$totalBobot}");
+        
+        $totalBobot =
+            $request->c1_volume +
+            $request->c2_frekuensi +
+            $request->c3_rasio;
+        
+        $epsilon = 0.0001;
+        
+        if (abs($totalBobot - 1.0) > $epsilon) {
+            return redirect()->back()->with('error',
+                "Gagal! Total bobot harus 1.00. Saat ini: " . round($totalBobot, 4)
+            );
         }
-
+        
         Kriteria::where('id', 1)->update([
             'c1_volume' => $request->c1_volume,
             'c2_frekuensi' => $request->c2_frekuensi,
             'c3_rasio' => $request->c3_rasio,
-            'c4_revenue' => $request->c4_revenue,
         ]);
-
-        return redirect()->back()->with('success', 'Bobot kriteria berhasil diperbarui! Silakan jalankan ulang algoritma untuk memperbarui rangking.');
+        
+        return redirect()->back()->with('success',
+            'Bobot berhasil diperbarui. Silakan jalankan ulang SAW.'
+        );
     }
 
     /**
@@ -103,7 +122,8 @@ class SawController extends Controller
 
     public function proses()
     {
-        $this->sawService->calculateSAW();
+        $days = $request->days ?? 30;
+        $this->sawService->calculateSAW($days);
         return redirect()->back()->with('success', 'Algoritma SAW berhasil dijalankan! Nilai prioritas inventaris obat telah disinkronkan.');
     }
 }

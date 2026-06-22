@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Exports\ObatExport;
 use App\Imports\ObatImport;
 use App\Models\Kategori;
+use App\Models\Mutasi;
 use App\Models\Obat;
 use App\Models\Pemasok;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ObatController extends Controller
@@ -54,17 +57,62 @@ class ObatController extends Controller
             'pemasok_id'   => 'required|exists:pemasok,id',
         ]);
 
-        Obat::create([
-            'kode_obat'     => trim($request->kode_obat),
-            'nama_obat'     => ucwords(strtolower(trim($request->nama_obat))),
-            'kategori_id'   => $request->kategori_id,
-            'satuan'        => $request->satuan,
-            'harga_offline' => $request->harga_offline,
-            'harga_online'  => $request->harga_online,
-            'stok'          => $request->stok,
-            'stok_maksimal' => $request->stok_maksimal,
-            'pemasok_id'   => $request->pemasok_id,
-        ]);
+        $stokAwal = $request->stok;
+        $stokMax = $request->stok_maksimal;
+        $finalStokMax = ($stokAwal > $stokMax) ? $stokAwal : $stokMax;
+
+        DB::transaction(function () use ($request, $finalStokMax) {
+            $obat = Obat::create([
+                'kode_obat'     => trim($request->kode_obat),
+                'nama_obat'     => ucwords(strtolower(trim($request->nama_obat))),
+                'kategori_id'   => $request->kategori_id,
+                'satuan'        => $request->satuan,
+                'harga_offline' => $request->harga_offline,
+                'harga_online'  => $request->harga_online,
+                'stok'          => $request->stok,
+                'stok_maksimal' => $finalStokMax, // Simpan nilai yang sudah di-adjust
+                'pemasok_id'    => $request->pemasok_id,
+            ]);
+
+            if ($request->stok > 0) {
+                Mutasi::create([
+                    'obat_id'      => $obat->id,
+                    'user_id'      => Auth::id(),
+                    'jumlah'       => $request->stok,
+                    'jenis'        => 'masuk',
+                    'stok_sebelum' => 0,
+                    'stok_sesudah' => $request->stok,
+                    'catatan'      => 'Stok Awal Penambahan Obat',
+                ]);
+            }
+        });
+        //Perubahan (Variabel)
+        // $obat=Obat::create([
+        //     'kode_obat'     => trim($request->kode_obat),
+        //     'nama_obat'     => ucwords(strtolower(trim($request->nama_obat))),
+        //     'kategori_id'   => $request->kategori_id,
+        //     'satuan'        => $request->satuan,
+        //     'harga_offline' => $request->harga_offline,
+        //     'harga_online'  => $request->harga_online,
+        //     'stok'          => $request->stok,
+        //     'stok_maksimal' => $request->stok_maksimal,
+        //     'pemasok_id'   => $request->pemasok_id,
+        // ]);
+
+        // //Perubahan
+        // if ($request->stok > 0) {
+        //     Mutasi::create([
+        //         'obat_id'      => $obat->id,
+        //         'user_id'      => Auth::id(),
+        //         'jumlah'       => $request->stok,
+        //         'jenis'        => 'masuk',
+        //         'stok_sebelum' => 0,
+        //         'stok_sesudah' => $request->stok,
+        //         'catatan'      => 'Stok Awal Penambahan Obat',
+        //         'created_at'   => now(),
+        //         'updated_at'   => now(),
+        //     ]);
+        // }
 
         return redirect()->back()->with('success', 'Data berhasil ditambahkan');
     }
